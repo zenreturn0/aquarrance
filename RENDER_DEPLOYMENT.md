@@ -21,21 +21,23 @@ git branch -M main
 git push -u origin main
 ```
 
-## Step 2: Create MySQL Database on Render
+## Step 2: Create PostgreSQL Database on Render
 
 1. Go to **https://render.com** and sign in
-2. Click **+ New** → **MySQL**
+2. Click **+ New** → **PostgreSQL**
 3. Fill in:
    - **Name**: `aquarrance-db`
    - **Database Name**: `aquarrance_db`
-   - **MySQL Version**: `8.0`
+   - **User**: `aquarrance_user` (or any username you prefer)
+   - **Region**: Choose closest to you
 4. Click **Create Database**
 5. Wait 2-3 minutes for creation
 6. Copy these credentials:
    - **Host** (Internal Database URL)
    - **Database Name**: `aquarrance_db`
-   - **Root User** (username)
-   - **Root Password**
+   - **User** (username)
+   - **Password**
+   - **Port**: `5432` (default PostgreSQL port)
 
 ## Step 3: Deploy Node.js Backend
 
@@ -49,27 +51,46 @@ git push -u origin main
    - **Start Command**: `cd aqua && node server.js`
 4. Click **Advanced** and add **Environment Variables**:
    ```
+   DATABASE_URL=postgresql://aquarrance_user:PASSWORD@HOST:5432/aquarrance_db
    DB_HOST=<paste Internal Database URL from Step 2>
-   DB_USER=root
-   DB_PASSWORD=<paste Root Password from Step 2>
+   DB_PORT=5432
+   DB_USER=aquarrance_user
+   DB_PASSWORD=<paste Password from Step 2>
    DB_NAME=aquarrance_db
    NODE_ENV=production
    ```
+   Or simply use the `DATABASE_URL` format for PostgreSQL.
 5. Click **Create Web Service**
 6. Wait for deployment (5-10 minutes)
 
 ## Step 4: Initialize Database Schema
 
-1. In Render dashboard, go to your MySQL database
-2. Click **Connect** → **PSQL** (or use MySQL Workbench locally)
-3. Run your database setup scripts:
-   - Open `aqua/database.sql`
-   - Execute the SQL to create tables
-   - Or use your migration scripts: `aqua/setup_database.sql`
+1. In Render dashboard, go to your PostgreSQL database
+2. Click **Connect** → **PSQL** to get connection string
+3. Run your database setup scripts locally or via Render console:
 
 ```bash
-# From terminal with access to your database:
-mysql -h <your_db_host> -u root -p aquarrance_db < aqua/database.sql
+# Option 1: Use psql command line
+psql postgresql://aquarrance_user:PASSWORD@HOST:5432/aquarrance_db < aqua/init_postgres.sql
+
+# Option 2: From terminal with Render database access
+psql -h <your_db_host> -U aquarrance_user -d aquarrance_db -f aqua/init_postgres.sql
+# When prompted, enter your PostgreSQL password
+```
+
+### Converting Existing Data (If migrating from MySQL)
+
+If you have existing MySQL data, use the conversion script:
+
+```bash
+# 1. Export your MySQL database
+mysqldump -u root -p aquarrance_db > aquarrance_backup.sql
+
+# 2. Convert MySQL syntax to PostgreSQL
+node aqua/convert_mysql_to_postgres.js aquarrance_backup.sql > aquarrance_postgres.sql
+
+# 3. Import into PostgreSQL
+psql -h <your_db_host> -U aquarrance_user -d aquarrance_db -f aquarrance_postgres.sql
 ```
 
 ## Step 5: Verify Deployment
@@ -119,13 +140,15 @@ fetch(`${API_URL}/api/...`)
 
 ### Database connection fails
 - [ ] Check DB credentials in Environment Variables are correct
-- [ ] Ensure MySQL database is running on Render
+- [ ] Ensure PostgreSQL database is running on Render
 - [ ] Verify `DB_HOST` is the **Internal Database URL**, not Public URL
+- [ ] Check that `DB_PORT=5432` (PostgreSQL default port)
 
 ### App won't start
 - [ ] Check logs in Render dashboard
 - [ ] Verify `npm install` succeeded
-- [ ] Ensure database.sql was executed
+- [ ] Ensure `init_postgres.sql` was executed successfully
+- [ ] Check that database credentials in Environment Variables are correct
 
 ### PORT 3001 error
 - Render assigns `PORT` automatically. Your code already uses `process.env.PORT` ✓
@@ -133,13 +156,17 @@ fetch(`${API_URL}/api/...`)
 ## Free Tier Limits
 
 - **Web Service**: 750 hours/month (always on = ~31 days, so you get 1 free instance)
-- **MySQL Database**: Always running (free tier available)
+- **PostgreSQL Database**: 90 days free after creation, then $15/month minimum
 - After free hours: ~$0.10/hour per web service
 
 ## Costs Estimation
 
-- 1 Web Service + 1 MySQL Database = **Free tier** (up to limits)
-- After: ~$7-15/month for small hobby project
+- **1 Web Service + 1 PostgreSQL Database**:
+  - First 90 days: $0 (free tier)
+  - After 90 days: ~$15/month (database) + $0 (web service stays free)
+  - Example: ~$15/month for small hobby project
+
+**Note**: Render's PostgreSQL is more cost-effective than MySQL for this use case.
 
 ---
 

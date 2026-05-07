@@ -52,6 +52,28 @@ CREATE TABLE IF NOT EXISTS aquariums (
   FOREIGN KEY (created_by_admin) REFERENCES admins(admin_id)
 );
 
+-- Archived Aquariums
+CREATE TABLE IF NOT EXISTS archived_aquariums (
+  archive_id SERIAL PRIMARY KEY,
+  original_aquarium_id INT,
+  name VARCHAR(255),
+  description TEXT,
+  location VARCHAR(255),
+  capacity INT,
+  water_type VARCHAR(50),
+  fish_type VARCHAR(100),
+  created_by_superadmin INT,
+  created_by_admin INT,
+  archived_by_superadmin INT,
+  archived_by VARCHAR(100),
+  archived_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  created_at TIMESTAMP,
+  updated_at TIMESTAMP,
+  FOREIGN KEY (created_by_superadmin) REFERENCES superadmins(superadmin_id),
+  FOREIGN KEY (created_by_admin) REFERENCES admins(admin_id),
+  FOREIGN KEY (archived_by_superadmin) REFERENCES superadmins(superadmin_id)
+);
+
 -- Admin Assignments to Aquariums
 CREATE TABLE IF NOT EXISTS admin_aquariums (
   assignment_id SERIAL PRIMARY KEY,
@@ -149,6 +171,47 @@ CREATE TABLE IF NOT EXISTS iot_devices (
 
 CREATE INDEX IF NOT EXISTS idx_iot_account_id ON iot_devices(account_id);
 CREATE INDEX IF NOT EXISTS idx_iot_aquarium_id ON iot_devices(aquarium_id);
+
+-- Chat Sessions
+CREATE TABLE IF NOT EXISTS chat_sessions (
+  id SERIAL PRIMARY KEY,
+  user_id INT,
+  user_role VARCHAR(50),
+  title VARCHAR(255),
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Chatbot Messages
+CREATE TABLE IF NOT EXISTS chatbot_messages (
+  id SERIAL PRIMARY KEY,
+  session_id INT,
+  user_id INT,
+  user_role VARCHAR(50),
+  sender VARCHAR(50),
+  message TEXT,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (session_id) REFERENCES chat_sessions(id) ON DELETE CASCADE
+);
+
+-- Sensor Readings
+CREATE TABLE IF NOT EXISTS sensor_readings (
+  reading_id SERIAL PRIMARY KEY,
+  aquarium_id INT,
+  sensor VARCHAR(100),
+  value VARCHAR(100),
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (aquarium_id) REFERENCES aquariums(aquarium_id) ON DELETE CASCADE
+);
+
+-- Tasks Images
+CREATE TABLE IF NOT EXISTS tasks_images (
+  id SERIAL PRIMARY KEY,
+  task_id INT,
+  image_filename VARCHAR(500),
+  uploaded_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (task_id) REFERENCES admin_tasks(task_id) ON DELETE CASCADE
+);
 
 -- Insert demo data
 INSERT INTO superadmins (username, name, email, password, phone) 
