@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5, user-scalable=yes, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#0a57b8" />
+  <title>Aquarrance - Water Quality Management</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <style>
+    body { background: white; }
+    [data-theme="dark"] body { background: #1a1a1a; }
+  </style>
+</head>
+<body>
+  <div id="root" style="min-height: 100vh;"></div>
+  <script>
+    // Initialize theme from localStorage
+    const savedTheme = localStorage.getItem('theme') || 'light';
+    document.documentElement.setAttribute('data-theme', savedTheme);
+    
+    console.log('Aquarrance app loading...');
+    window.addEventListener('error', (e) => {
+      console.error('JS Error:', e.error);
+    });
+  </script>
+
+  <!-- React + Babel (in-browser JSX for the demo) -->
+  <script crossorigin src="https://unpkg.com/react@18.2.0/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18.2.0/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone@7.20.0/babel.min.js"></script>
+
+  <!-- Components -->
+  <script type="text/babel" src="/js/components/Header.jsx"></script>
+  <script type="text/babel" src="/js/components/SideNav.jsx"></script>
+  <script type="text/babel" src="/js/components/LoginPage.jsx"></script>
+  <script type="text/babel" src="/js/components/AlertBanner.jsx"></script>
+  <script type="text/babel" src="/js/components/Dashboard.jsx"></script>
+  <script type="text/babel" src="/js/components/Aquariums.jsx"></script>
+  <script type="text/babel" src="/js/components/Analytics.jsx"></script>
+  <script type="text/babel" src="/js/components/Employee.jsx"></script>
+  <script type="text/babel" src="/js/components/Settings.jsx"></script>
+  <script type="text/babel" src="/js/components/Preferences.jsx"></script>
+  <script type="text/babel" src="/js/components/History.jsx"></script>
+  <script type="text/babel" src="/js/components/UserManagement.jsx"></script>
+  <script type="text/babel" src="/js/components/Maintenance.jsx"></script>
+  <!-- Main App -->
+  <script type="text/babel" src="/js/App.jsx"></script>
+</body>
+</html>
