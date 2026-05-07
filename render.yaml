@@ -1,0 +1,32 @@
+services:
+  - type: web
+    name: aquarrance-api
+    runtime: node
+    region: oregon
+    plan: free
+    buildCommand: npm install && cd aqua && npm install
+    startCommand: cd aqua && node server.js
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DB_HOST
+        fromDatabase:
+          name: aquarrance-db
+          property: host
+      - key: DB_USER
+        fromDatabase:
+          name: aquarrance-db
+          property: user
+      - key: DB_PASSWORD
+        fromDatabase:
+          name: aquarrance-db
+          property: password
+      - key: DB_NAME
+        value: aquarrance_db_15ke
+
+databases:
+  - name: aquarrance-db
+    databaseName: aquarrance_db_15ke
+    user: aquarrance_user
+    plan: free
+    region: oregon

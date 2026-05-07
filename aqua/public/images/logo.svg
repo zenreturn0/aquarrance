@@ -1,0 +1,140 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Hunter's Petshop logo">
+  <defs>
+    <linearGradient id="bg" x1="0" x2="0" y1="0" y2="1">
+      <stop offset="0" stop-color="#0b1620"/>
+      <stop offset="1" stop-color="#000000"/>
+    </linearGradient>
+    <linearGradient id="water" x1="0" x2="1" y1="0" y2="0">
+      <stop offset="0" stop-color="#1aa3ff" stop-opacity="0.20"/>
+      <stop offset="1" stop-color="#7fe7ff" stop-opacity="0.18"/>
+    </linearGradient>
+    <linearGradient id="fishRed" x1="0" x2="1" y1="0" y2="1">
+      <stop offset="0" stop-color="#ff4040"/>
+      <stop offset="0.55" stop-color="#d90f1c"/>
+      <stop offset="1" stop-color="#7d0008"/>
+    </linearGradient>
+    <filter id="softShadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#000" flood-opacity="0.35"/>
+    </filter>
+  </defs>
+
+  <!-- circular badge -->
+  <g filter="url(#softShadow)">
+    <circle cx="256" cy="256" r="232" fill="url(#bg)" stroke="#f5f0e6" stroke-width="18"/>
+    <circle cx="256" cy="256" r="220" fill="none" stroke="#17212b" stroke-width="6" opacity="0.65"/>
+  </g>
+
+  <!-- subtle water lines in upper-right -->
+  <g opacity="0.9">
+    <path d="M292 102c52 0 104 0 156 0" stroke="#8cf0ff" stroke-width="10" stroke-linecap="round" opacity="0.25"/>
+    <path d="M302 132c48 0 96 0 144 0" stroke="#8cf0ff" stroke-width="10" stroke-linecap="round" opacity="0.22"/>
+    <path d="M312 162c44 0 88 0 132 0" stroke="#8cf0ff" stroke-width="10" stroke-linecap="round" opacity="0.20"/>
+    <path d="M322 192c40 0 80 0 120 0" stroke="#8cf0ff" stroke-width="10" stroke-linecap="round" opacity="0.18"/>
+  </g>
+
+  <!-- fish (stylized, inspired by provided image) -->
+  <g transform="translate(0,0)">
+    <!-- tail fin -->
+    <path d="M120 238
+             C86 232 64 220 48 206
+             C72 250 72 292 48 334
+             C68 318 92 304 124 298
+             C112 282 106 266 106 250
+             C106 244 112 238 120 238Z"
+          fill="url(#fishRed)" stroke="#1a0b0b" stroke-width="8" stroke-linejoin="round"/>
+
+    <!-- main body -->
+    <path d="M132 246
+             C170 196 238 164 308 172
+             C372 179 420 215 452 254
+             C422 302 376 342 314 350
+             C240 360 172 330 134 286
+             C124 274 124 258 132 246Z"
+          fill="url(#fishRed)" stroke="#1a0b0b" stroke-width="10" stroke-linejoin="round"/>
+
+    <!-- belly highlight -->
+    <path d="M180 286
+             C218 320 274 338 326 330
+             C360 325 392 308 414 286
+             C380 310 344 320 308 320
+             C254 320 206 304 180 286Z"
+          fill="#ffd7c7" opacity="0.65"/>
+
+    <!-- dorsal fin -->
+    <path d="M214 178
+             C208 140 230 116 262 104
+             C250 140 256 166 272 196
+             C250 186 232 182 214 178Z"
+          fill="#b0000c" stroke="#1a0b0b" stroke-width="8" stroke-linejoin="round"/>
+
+    <!-- gill plate -->
+    <path d="M314 222
+             C292 222 274 236 268 256
+             C262 276 270 298 292 310
+             C276 292 272 274 278 258
+             C284 242 296 232 314 222Z"
+          fill="#7d0008" opacity="0.6"/>
+
+    <!-- scales -->
+    <g fill="none" stroke="#ffd2d2" stroke-opacity="0.45" stroke-width="6">
+      <path d="M196 250c20-18 46-28 74-26" />
+      <path d="M192 282c26-18 56-26 90-22" />
+      <path d="M214 310c28-14 56-18 86-14" />
+      <path d="M246 332c28-10 54-12 78-10" />
+      <path d="M234 226c22-10 44-12 66-10" />
+    </g>
+
+    <!-- eye -->
+    <circle cx="382" cy="248" r="18" fill="#0c0c10" stroke="#f5f0e6" stroke-width="7"/>
+    <circle cx="388" cy="242" r="6" fill="#ffffff"/>
+
+    <!-- mouth -->
+    <path d="M434 266
+             C418 280 396 288 374 288
+             C392 302 414 306 434 298"
+          fill="none" stroke="#f5f0e6" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" opacity="0.9"/>
+  </g>
+
+  <!-- base text plate -->
+  <g transform="translate(0,0)">
+    <path d="M96 356
+             C96 338 110 324 128 324
+             L384 324
+             C402 324 416 338 416 356
+             L416 416
+             C416 434 402 448 384 448
+             L128 448
+             C110 448 96 434 96 416Z"
+          fill="#0b1620" stroke="#f5f0e6" stroke-width="10" />
+
+    <!-- main title -->
+    <text x="256" y="403"
+          text-anchor="middle"
+          font-family="system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif"
+          font-weight="900"
+          font-size="68"
+          fill="#ffffff"
+          letter-spacing="2">
+      HUNTER'S
+    </text>
+
+    <!-- subtitle ribbon -->
+    <path d="M170 420
+             L342 420
+             C352 420 360 428 360 438
+             C360 448 352 456 342 456
+             L170 456
+             C160 456 152 448 152 438
+             C152 428 160 420 170 420Z"
+          fill="#b0000c" stroke="#f5f0e6" stroke-width="6"/>
+    <text x="256" y="447"
+          text-anchor="middle"
+          font-family="system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif"
+          font-weight="800"
+          font-size="26"
+          fill="#ffffff"
+          letter-spacing="3">
+      PETSHOP
+    </text>
+  </g>
+</svg>
