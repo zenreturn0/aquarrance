@@ -4,24 +4,34 @@ const express = require('express');
 const app = express();
 const port = process.env.PORT || 3001;
 const cors = require("cors");
-const mysqlCallback = require("mysql2");
+const { Pool } = require("pg");
 
 app.use(cors());
 app.use(express.json());
 
-// ================= MYSQL CONNECTION =================
-const db = mysqlCallback.createConnection({
+// ================= POSTGRES CONNECTION =================
+const db = new Pool({
   host: process.env.DB_HOST || "localhost",
-  user: process.env.DB_USER || "root",
+  user: process.env.DB_USER || "postgres",
   password: process.env.DB_PASSWORD || "",        
-  database: process.env.DB_NAME || "aquarrance_db"
+  database: process.env.DB_NAME || "aquarrance_db",
+  port: process.env.DB_PORT || 5432
 });
 
-db.connect((err) => {
+db.on('error', (err) => {
+  console.error("Database connection error:", err);
+});
+
+db.on('connect', () => {
+  console.log("Postgres Connected");
+});
+
+// Test connection
+db.query('SELECT NOW()', (err, result) => {
   if (err) {
-    console.error("Database connection failed:", err);
+    console.error("Database query test failed:", err);
   } else {
-    console.log("MySQL Connected");
+    console.log("Database connection verified");
   }
 });
 
