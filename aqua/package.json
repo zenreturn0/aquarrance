@@ -15,9 +15,9 @@
     "cors": "^2.8.6",
     "express": "^4.22.1",
     "multer": "^2.0.2",
-    "pg": "^8.11.3",
     "nodemailer": "^8.0.1",
     "ollama": "^0.6.3",
+    "pg": "^8.20.0",
     "use-ollama": "^0.1.2"
   },
   "devDependencies": {
