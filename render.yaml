@@ -22,11 +22,11 @@ services:
           name: aquarrance-db
           property: password
       - key: DB_NAME
-        value: aquarrance_db
+        value: aquarrance_db_15ke
 
 databases:
   - name: aquarrance-db
-    databaseName: aquarrance_db
-    user: root
+    databaseName: aquarrance_db_15ke
+    user: aquarrance_user
     plan: free
     region: oregon
