@@ -28,6 +28,22 @@ const Aquariums = ({ user }) => {
     return FISH_WATER_TYPE_MAP[fishType] || 'Fresh Water';
   };
 
+  // ---- Multi fish-type helpers (fish_type is stored as a comma-separated string) ----
+  const FISH_OPTIONS = Object.keys(FISH_WATER_TYPE_MAP);
+  const parseFishList = (str) => (str || '').split(',').map(s => s.trim()).filter(Boolean);
+  // Add a fish (preset or custom) to a comma-separated list; dedupe case-insensitively.
+  const addFishTo = (current, setter, fish, setWater) => {
+    const f = (fish || '').trim();
+    if (!f) return;
+    const listArr = parseFishList(current);
+    if (listArr.some(x => x.toLowerCase() === f.toLowerCase())) return;
+    setter([...listArr, f].join(', '));
+    if (setWater && FISH_WATER_TYPE_MAP[f]) setWater(FISH_WATER_TYPE_MAP[f]);
+  };
+  const removeFishFrom = (current, setter, fish) => {
+    setter(parseFishList(current).filter(x => x !== fish).join(', '));
+  };
+
   const [list, setList] = useState([]);
   const [archivedList, setArchivedList] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -47,7 +63,9 @@ const Aquariums = ({ user }) => {
   const [showAddModal, setShowAddModal] = useState(false);
   const [newAquariumName, setNewAquariumName] = useState('');
   const [newAquariumWaterType, setNewAquariumWaterType] = useState('Fresh Water');
-  const [newAquariumFishType, setNewAquariumFishType] = useState('');
+  const [newAquariumFishType, setNewAquariumFishType] = useState(''); // comma-separated list
+  const [newAquariumFishDraft, setNewAquariumFishDraft] = useState(''); // custom fish being typed
+  const [editingFishDraft, setEditingFishDraft] = useState(''); // custom fish being typed (edit)
   const [exportDate, setExportDate] = useState(() => {
     const today = new Date();
     return today.toISOString().slice(0, 10);
@@ -195,6 +213,7 @@ const Aquariums = ({ user }) => {
         setNewAquariumName('');
         setNewAquariumWaterType('Fresh Water');
         setNewAquariumFishType('');
+        setNewAquariumFishDraft('');
         setMessage('✓ Aquarium added!');
         setTimeout(() => setMessage(''), 3000);
       } else {
@@ -554,6 +573,7 @@ const Aquariums = ({ user }) => {
         setEditingId(null);
         setEditingName('');
         setEditingFishType('');
+        setEditingFishDraft('');
         setEditingWaterType('Fresh Water');
         setMessage('✓ Aquarium updated!');
         setTimeout(() => setMessage(''), 3000);
@@ -572,6 +592,7 @@ const Aquariums = ({ user }) => {
     setEditingId(aquarium.aquarium_id);
     setEditingName(aquarium.name || '');
     setEditingFishType(aquarium.fish_type || '');
+    setEditingFishDraft('');
     setEditingWaterType(aquarium.water_type || 'Fresh Water');
   }
 
@@ -579,10 +600,11 @@ const Aquariums = ({ user }) => {
     setEditingId(null);
     setEditingName('');
     setEditingFishType('');
+    setEditingFishDraft('');
     setEditingWaterType('Fresh Water');
   }
 
-  function exportToPDF(aquarium, dateString) {
+  function exportToPDF(aquarium, dateString, sensorData) {
     const element = document.createElement('div');
     element.style.padding = '40px';
     element.style.fontFamily = 'Arial, sans-serif';
@@ -602,11 +624,11 @@ const Aquariums = ({ user }) => {
     const historyRows = [
       {
         dateStr: selectedDateStr,
-        ph: (6.8 + Math.random() * 0.4).toFixed(2),        // 6.8–7.2
-        tds: Math.round(260 + Math.random() * 80),         // 260–340 ppm
-        ammonia: (0.01 + Math.random() * 0.03).toFixed(3), // 0.01–0.04 mg/L
-        turbidity: (1.5 + Math.random() * 1.0).toFixed(2), // 1.5–2.5 NTU
-        temp: (26 + Math.random() * 2).toFixed(1)          // 26–28 °C
+        ph: sensorData?.pH !== null ? parseFloat(sensorData.pH).toFixed(2) : 'N/A',
+        tds: sensorData?.TDS !== null ? parseFloat(sensorData.TDS).toFixed(2) : 'N/A',
+        ammonia: sensorData?.ammonia !== null ? parseFloat(sensorData.ammonia).toFixed(2) : 'N/A',
+        turbidity: sensorData?.turbidity !== null ? parseFloat(sensorData.turbidity).toFixed(2) : 'N/A',
+        temp: sensorData?.temperature !== null ? parseFloat(sensorData.temperature).toFixed(2) : 'N/A'
       }
     ];
 
@@ -655,11 +677,11 @@ const Aquariums = ({ user }) => {
         Current Sensor Snapshot
       </h2>
       <div style="line-height: 1.8; font-size: 15px; margin-bottom: 20px;">
-        <div>✓ pH Level: 7.0</div>
-        <div>✓ Temperature: 26 °C</div>
-        <div>✓ Turbidity: 2.5 NTU</div>
-        <div>✓ Ammonia: 0.02 mg/L</div>
-        <div>✓ Total Dissolved Solids: 350 ppm</div>
+      <div>✓ pH Level: ${sensorData?.pH !== null ? parseFloat(sensorData.pH).toFixed(2) : 'N/A'}</div>
+      <div>✓ Temperature: ${sensorData?.temperature !== null ? parseFloat(sensorData.temperature).toFixed(2) : 'N/A'} °C</div>
+      <div>✓ Turbidity: ${sensorData?.turbidity !== null ? parseFloat(sensorData.turbidity).toFixed(2) : 'N/A'} NTU</div>
+      <div>✓ Ammonia: ${sensorData?.ammonia !== null ? parseFloat(sensorData.ammonia).toFixed(2) : 'N/A'} mg/L</div>
+      <div>✓ Total Dissolved Solids: ${sensorData?.TDS !== null ? parseFloat(sensorData.TDS).toFixed(2) : 'N/A'} ppm</div>
       </div>
 
       <h2 style="color: #0a57b8; margin-top: 25px; margin-bottom: 10px; font-size: 18px;">
@@ -811,47 +833,54 @@ const Aquariums = ({ user }) => {
                       <label style={{ display: 'block', marginBottom: '6px', fontSize: '13px', fontWeight: '600', color: '#333' }}>
                         Fish Type
                       </label>
+                      {/* Selected fish chips */}
+                      {parseFishList(editingFishType).length > 0 && (
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginBottom: '8px' }}>
+                          {parseFishList(editingFishType).map((f) => (
+                            <span key={f} style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', background: '#e0f2fe', border: '1px solid #0ea5e9', color: '#0c4a6e', borderRadius: '999px', padding: '4px 10px', fontSize: '12px', fontWeight: 600 }}>
+                              {f}
+                              <span
+                                onClick={() => removeFishFrom(editingFishType, setEditingFishType, f)}
+                                title="Remove"
+                                style={{ cursor: 'pointer', fontWeight: 700, color: '#0369a1', lineHeight: 1 }}
+                              >×</span>
+                            </span>
+                          ))}
+                        </div>
+                      )}
                       <select
-                        value={editingFishType}
-                        onChange={(e) => {
-                          setEditingFishType(e.target.value);
-                          const waterType = getWaterTypeForFish(e.target.value);
-                          setEditingWaterType(waterType);
-                        }}
+                        value=""
+                        onChange={(e) => { if (e.target.value) { addFishTo(editingFishType, setEditingFishType, e.target.value, setEditingWaterType); } }}
                         className="aq-edit-select"
-                        style={{ marginBottom: editingFishType === 'Others' ? '8px' : '0' }}
+                        style={{ marginBottom: '8px' }}
                       >
-                        <option value="">Select a fish type...</option>
-                        <option value="Arowana">Arowana</option>
-                        <option value="Flowerhorn">Flowerhorn</option>
-                        <option value="Silver Dollar">Silver Dollar</option>
-                        <option value="Janitor Fish (Pleco)">Janitor Fish (Pleco)</option>
-                        <option value="Oscar">Oscar</option>
-                        <option value="Gourami">Gourami</option>
-                        <option value="Angelfish">Angelfish</option>
-                        <option value="Mollies">Mollies</option>
-                        <option value="Snails">Snails</option>
-                        <option value="Tetra">Tetra</option>
-                        <option value="Goldfish">Goldfish</option>
-                        <option value="Catfish">Catfish</option>
-                        <option value="Knifefish">Knifefish</option>
-                        <option value="Parrotfish">Parrotfish</option>
-                        <option value="Bichir">Bichir</option>
-                        <option value="Others">Others (specify below)</option>
+                        <option value="">+ Add a fish from the list…</option>
+                        {FISH_OPTIONS.map((f) => (
+                          <option key={f} value={f}>{f}</option>
+                        ))}
                       </select>
-                      {editingFishType === 'Others' && (
+                      <div style={{ display: 'flex', gap: '6px' }}>
                         <input
                           type="text"
-                          placeholder="Enter custom fish type"
+                          placeholder="Or type a custom fish…"
                           className="aq-edit-input"
-                          onChange={(e) => setEditingFishType(`Others: ${e.target.value}`)}
+                          value={editingFishDraft}
+                          style={{ flex: 1 }}
+                          onChange={(e) => setEditingFishDraft(e.target.value)}
                           onKeyPress={(e) => {
                             if (e.key === 'Enter') {
-                              updateAquarium(a.aquarium_id, editingName, editingFishType, editingWaterType);
+                              e.preventDefault();
+                              addFishTo(editingFishType, setEditingFishType, editingFishDraft, setEditingWaterType);
+                              setEditingFishDraft('');
                             }
                           }}
                         />
-                      )}
+                        <button
+                          type="button"
+                          onClick={() => { addFishTo(editingFishType, setEditingFishType, editingFishDraft, setEditingWaterType); setEditingFishDraft(''); }}
+                          style={{ background: '#0ea5e9', color: '#fff', border: 'none', borderRadius: '8px', padding: '0 14px', fontWeight: 700, cursor: 'pointer' }}
+                        >+ Add</button>
+                      </div>
                     </div>
                     <div className="aq-edit-buttons">
                       <button 
@@ -1248,7 +1277,7 @@ const Aquariums = ({ user }) => {
               <div style={{ background: 'rgba(15, 23, 42, 0.5)', padding: '20px 24px', borderTop: '1px solid rgba(14, 165, 233, 0.1)' }}>
                 <button 
                   className="aq-export-btn" 
-                  onClick={() => exportToPDF(selectedAquarium, exportDate)}
+                  onClick={() => exportToPDF(selectedAquarium, exportDate, sensorData)}
                   style={{ 
                     width: '100%',
                     background: 'linear-gradient(135deg, #0ea5e9 0%, #3b82f6 100%)', 
@@ -1428,13 +1457,25 @@ const Aquariums = ({ user }) => {
                   <label style={{ display: 'block', marginBottom: '8px', fontSize: '13px', fontWeight: '700', color: '#e0f2fe', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
                     Fish Type
                   </label>
+                  {/* Selected fish chips */}
+                  {parseFishList(newAquariumFishType).length > 0 && (
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginBottom: '10px' }}>
+                      {parseFishList(newAquariumFishType).map((f) => (
+                        <span key={f} style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', background: 'rgba(14, 165, 233, 0.15)', border: '1px solid rgba(14, 165, 233, 0.4)', color: '#e0f2fe', borderRadius: '999px', padding: '6px 12px', fontSize: '13px' }}>
+                          {f}
+                          <span
+                            onClick={() => removeFishFrom(newAquariumFishType, setNewAquariumFishType, f)}
+                            title="Remove"
+                            style={{ cursor: 'pointer', fontWeight: 700, color: '#7dd3fc', lineHeight: 1 }}
+                          >×</span>
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                  {/* Add from preset list */}
                   <select
-                    value={newAquariumFishType}
-                    onChange={(e) => {
-                      setNewAquariumFishType(e.target.value);
-                      const waterType = getWaterTypeForFish(e.target.value);
-                      setNewAquariumWaterType(waterType);
-                    }}
+                    value=""
+                    onChange={(e) => { if (e.target.value) { addFishTo(newAquariumFishType, setNewAquariumFishType, e.target.value, setNewAquariumWaterType); } }}
                     style={{
                       width: '100%',
                       padding: '12px 16px',
@@ -1444,7 +1485,7 @@ const Aquariums = ({ user }) => {
                       fontFamily: 'inherit',
                       transition: 'all 0.2s',
                       boxSizing: 'border-box',
-                      marginBottom: newAquariumFishType === 'Others' ? '8px' : '0',
+                      marginBottom: '8px',
                       background: 'rgba(15, 23, 42, 0.5)',
                       color: '#e0f2fe',
                       cursor: 'pointer',
@@ -1453,36 +1494,27 @@ const Aquariums = ({ user }) => {
                     onFocus={(e) => { e.target.style.borderColor = 'rgba(14, 165, 233, 0.6)'; e.target.style.background = 'rgba(15, 23, 42, 0.8)'; }}
                     onBlur={(e) => { e.target.style.borderColor = 'rgba(14, 165, 233, 0.2)'; e.target.style.background = 'rgba(15, 23, 42, 0.5)'; }}
                   >
-                    <option value="" style={{ background: '#1e293b', color: '#e0f2fe' }}>Select a fish type...</option>
-                    <option value="Arowana" style={{ background: '#1e293b', color: '#e0f2fe' }}>Arowana</option>
-                    <option value="Flowerhorn" style={{ background: '#1e293b', color: '#e0f2fe' }}>Flowerhorn</option>
-                    <option value="Silver Dollar" style={{ background: '#1e293b', color: '#e0f2fe' }}>Silver Dollar</option>
-                    <option value="Janitor Fish (Pleco)" style={{ background: '#1e293b', color: '#e0f2fe' }}>Janitor Fish (Pleco)</option>
-                    <option value="Oscar" style={{ background: '#1e293b', color: '#e0f2fe' }}>Oscar</option>
-                    <option value="Gourami" style={{ background: '#1e293b', color: '#e0f2fe' }}>Gourami</option>
-                    <option value="Angelfish" style={{ background: '#1e293b', color: '#e0f2fe' }}>Angelfish</option>
-                    <option value="Mollies" style={{ background: '#1e293b', color: '#e0f2fe' }}>Mollies</option>
-                    <option value="Snails" style={{ background: '#1e293b', color: '#e0f2fe' }}>Snails</option>
-                    <option value="Tetra" style={{ background: '#1e293b', color: '#e0f2fe' }}>Tetra</option>
-                    <option value="Goldfish" style={{ background: '#1e293b', color: '#e0f2fe' }}>Goldfish</option>
-                    <option value="Catfish" style={{ background: '#1e293b', color: '#e0f2fe' }}>Catfish</option>
-                    <option value="Knifefish" style={{ background: '#1e293b', color: '#e0f2fe' }}>Knifefish</option>
-                    <option value="Parrotfish" style={{ background: '#1e293b', color: '#e0f2fe' }}>Parrotfish</option>
-                    <option value="Bichir" style={{ background: '#1e293b', color: '#e0f2fe' }}>Bichir</option>
-                    <option value="Others" style={{ background: '#1e293b', color: '#e0f2fe' }}>Others (specify below)</option>
+                    <option value="" style={{ background: '#1e293b', color: '#e0f2fe' }}>+ Add a fish from the list…</option>
+                    {FISH_OPTIONS.map((f) => (
+                      <option key={f} value={f} style={{ background: '#1e293b', color: '#e0f2fe' }}>{f}</option>
+                    ))}
                   </select>
-                  {newAquariumFishType === 'Others' && (
+                  {/* Add a custom fish */}
+                  <div style={{ display: 'flex', gap: '8px' }}>
                     <input
                       type="text"
-                      placeholder="Enter custom fish type"
-                      onChange={(e) => setNewAquariumFishType(`Others: ${e.target.value}`)}
+                      placeholder="Or type a custom fish…"
+                      value={newAquariumFishDraft}
+                      onChange={(e) => setNewAquariumFishDraft(e.target.value)}
                       onKeyPress={(e) => {
-                        if (e.key === 'Enter' && newAquariumName.trim()) {
-                          confirmAdd();
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          addFishTo(newAquariumFishType, setNewAquariumFishType, newAquariumFishDraft, setNewAquariumWaterType);
+                          setNewAquariumFishDraft('');
                         }
                       }}
                       style={{
-                        width: '100%',
+                        flex: 1,
                         padding: '12px 16px',
                         borderRadius: '10px',
                         border: '2px solid rgba(14, 165, 233, 0.2)',
@@ -1490,7 +1522,6 @@ const Aquariums = ({ user }) => {
                         fontFamily: 'inherit',
                         transition: 'all 0.2s',
                         boxSizing: 'border-box',
-                        marginTop: '8px',
                         background: 'rgba(15, 23, 42, 0.5)',
                         color: '#e0f2fe',
                         backdropFilter: 'blur(10px)'
@@ -1498,8 +1529,13 @@ const Aquariums = ({ user }) => {
                       onFocus={(e) => { e.target.style.borderColor = 'rgba(14, 165, 233, 0.6)'; e.target.style.background = 'rgba(15, 23, 42, 0.8)'; }}
                       onBlur={(e) => { e.target.style.borderColor = 'rgba(14, 165, 233, 0.2)'; e.target.style.background = 'rgba(15, 23, 42, 0.5)'; }}
                     />
-                  )}
-                  <p style={{ marginTop: '6px', fontSize: '12px', color: '#94a3b8' }}>What type of fish will be in this aquarium?</p>
+                    <button
+                      type="button"
+                      onClick={() => { addFishTo(newAquariumFishType, setNewAquariumFishType, newAquariumFishDraft, setNewAquariumWaterType); setNewAquariumFishDraft(''); }}
+                      style={{ background: 'rgba(14, 165, 233, 0.2)', color: '#e0f2fe', border: '2px solid rgba(14, 165, 233, 0.4)', borderRadius: '10px', padding: '0 18px', fontWeight: 700, cursor: 'pointer', fontSize: '14px' }}
+                    >+ Add</button>
+                  </div>
+                  <p style={{ marginTop: '6px', fontSize: '12px', color: '#94a3b8' }}>What fish will be in this aquarium? Add as many as you like.</p>
                 </div>
 
                 {/* Info box */}
@@ -1519,6 +1555,7 @@ const Aquariums = ({ user }) => {
                     setNewAquariumName('');
                     setNewAquariumWaterType('Fresh Water');
                     setNewAquariumFishType('');
+                    setNewAquariumFishDraft('');
                   }}
                   style={{ 
                     background: 'transparent', 
