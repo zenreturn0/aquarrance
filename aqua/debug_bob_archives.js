@@ -16,14 +16,9 @@
   console.log('\n=== CHECKING DATABASE ===\n');
   
   // Also check what's actually in the database
-  const mysql = require('mysql2/promise');
-  const conn = await mysql.createConnection({
-    host: 'localhost',
-    user: 'root',
-    password: '',
-    database: 'aquarrance_db'
-  });
-  
+  const { pool: conn } = require('./db');
+  if (!conn) { console.error('Set DATABASE_URL to run this script'); process.exit(1); }
+
   const [allArchived] = await conn.execute('SELECT archive_id, name, created_by_superadmin FROM archived_aquariums WHERE created_by_superadmin = 3');
   console.log('Bob archives in database:', allArchived.length);
   allArchived.forEach(a => console.log('  ' + a.name + ' (owner:' + a.created_by_superadmin + ')'));

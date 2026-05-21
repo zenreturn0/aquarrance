@@ -1,37 +1,30 @@
-const mysql = require('mysql2');
+const { db } = require('./db');
 
-const db = mysql.createConnection({
-  host: 'localhost',
-  user: 'root',
-  password: '',
-  database: 'aquarrance_db'
-});
+if (!db) { console.error('Set DATABASE_URL to run this script'); process.exit(1); }
 
 db.connect((err) => {
   if (err) {
-    console.error('❌ Connection failed:', err.message);
+    console.error('Connection failed:', err.message);
     process.exit(1);
   }
-  
-  console.log('✅ Connected to database');
-  
-  // Add iot_pin to superadmins
+
+  console.log('Connected to database');
+
   db.query('ALTER TABLE superadmins ADD COLUMN IF NOT EXISTS iot_pin VARCHAR(20)', (err) => {
     if (err) {
-      console.error('❌ Error adding iot_pin to superadmins:', err.message);
+      console.error('Error adding iot_pin to superadmins:', err.message);
     } else {
-      console.log('✅ Added iot_pin column to superadmins table');
+      console.log('Added iot_pin column to superadmins table');
     }
-    
-    // Add iot_pin to admins
+
     db.query('ALTER TABLE admins ADD COLUMN IF NOT EXISTS iot_pin VARCHAR(20)', (err) => {
       if (err) {
-        console.error('❌ Error adding iot_pin to admins:', err.message);
+        console.error('Error adding iot_pin to admins:', err.message);
       } else {
-        console.log('✅ Added iot_pin column to admins table');
+        console.log('Added iot_pin column to admins table');
       }
-      
-      console.log('\n✅ Migration complete!');
+
+      console.log('\nMigration complete!');
       db.end();
       process.exit(0);
     });

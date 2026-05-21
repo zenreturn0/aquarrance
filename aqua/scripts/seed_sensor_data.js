@@ -3,7 +3,7 @@
  * Uses realistic ranges: pH, Temperature, TDS, Ammonia, Turbidity (matches Analytics component).
  * Run: node scripts/seed_sensor_data.js
  */
-const mysql = require('mysql2/promise');
+const { pool } = require('../db');
 
 const SENSORS = [
   { name: 'pH', min: 6.5, max: 7.8 },
@@ -19,12 +19,8 @@ function randomInRange(min, max, decimals = 2) {
 }
 
 async function main() {
-  const c = await mysql.createConnection({
-    host: 'localhost',
-    user: 'root',
-    password: '',
-    database: 'aquarrance_db'
-  });
+  if (!pool) { console.error('Set DATABASE_URL to run this script'); process.exit(1); }
+  const c = pool;
 
   const [rows] = await c.query('SELECT aquarium_id FROM aquariums');
   const aquariumIds = rows.map((r) => r.aquarium_id);

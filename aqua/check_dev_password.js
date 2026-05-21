@@ -1,13 +1,8 @@
-const mysql = require('mysql2/promise');
+const { pool: conn } = require("./db");
 
 (async () => {
-  const conn = await mysql.createConnection({
-    host: 'localhost',
-    user: 'root',
-    password: '',
-    database: 'aquarrance_db'
-  });
-  
+  if (!conn) { console.error("Set DATABASE_URL to run this script"); process.exit(1); }
+
   const [admins] = await conn.execute('SELECT admin_id, username, email, password FROM admins WHERE username = ?', ['Dev']);
   console.log('Dev admin record:');
   admins.forEach(a => {
@@ -17,5 +12,5 @@ const mysql = require('mysql2/promise');
     console.log(`  Password: "${a.password}"`);
   });
   
-  conn.end();
+  await conn.end()();
 })().catch(e => console.error('Error:', e.message));

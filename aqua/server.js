@@ -4,36 +4,24 @@ const express = require('express');
 const app = express();
 const port = process.env.PORT || 3001;
 const cors = require("cors");
-const { Pool } = require("pg");
+const { pool: pgPoolWrapper, db, pgPool: rawPgPool } = require('./db');
 
 app.use(cors());
 app.use(express.json());
 
 // ================= POSTGRES CONNECTION =================
-const db = new Pool({
-  host: process.env.DB_HOST || "localhost",
-  user: process.env.DB_USER || "postgres",
-  password: process.env.DB_PASSWORD || "",        
-  database: process.env.DB_NAME || "aquarrance_db",
-  port: process.env.DB_PORT || 5432
-});
-
-db.on('error', (err) => {
-  console.error("Database connection error:", err);
-});
-
-db.on('connect', () => {
-  console.log("Postgres Connected");
-});
-
-// Test connection
-db.query('SELECT NOW()', (err, result) => {
-  if (err) {
-    console.error("Database query test failed:", err);
-  } else {
-    console.log("Database connection verified");
-  }
-});
+// Connection is initialized inside db.js from process.env.DATABASE_URL.
+// `db` is the mysql2-compatible callback connection used by sensors.js / iot-*.js.
+// `pgPoolWrapper` (assigned to `pool` further down) is the promise pool used by server.js.
+if (db) {
+  db.connect((err) => {
+    if (err) {
+      console.error("Database connection failed:", err && err.message);
+    } else {
+      console.log("Postgres connected");
+    }
+  });
+}
 
 
 
@@ -125,15 +113,8 @@ if (multer) {
   ]);
 }
 
-let pool = null;
+let pool = pgPoolWrapper; // promise-style pool wrapper (mysql2-compatible) — null in demo mode
 let nodemailer = null;
-let mysqlPromise = null;
-
-try {
-  mysqlPromise = require('mysql2/promise');
-} catch (err) {
-  console.log('MySQL not installed - running in demo mode');
-}
 
 // Try to load nodemailer for email functionality
 try {
@@ -143,33 +124,29 @@ try {
   console.log('Nodemailer not installed - email service disabled');
 }
 
-// Initialize pool only if mysql is available
-if (mysqlPromise) {
+if (pool) {
+  pool.on('error', (err) => {
+    // Pool errors are surfaced by individual queries; don't crash the process.
+  });
+}
+
+// Run database migrations on startup by executing the idempotent schema file.
+// Postgres CREATE TABLE IF NOT EXISTS / CREATE INDEX IF NOT EXISTS make this safe to re-run.
+async function runMigrations() {
+  if (!rawPgPool) return;
   try {
-    pool = mysqlPromise.createPool({
-      host: 'localhost',
-      user: 'root',
-      password: '',
-      database: 'aquarrance_db',
-      waitForConnections: true,
-      connectionLimit: 10,
-      queueLimit: 0,
-      enableKeepAlive: true
-    });
-    console.log('Database connected');
-    
-    // Add error handler to prevent unhandled errors from crashing
-    pool.on('error', (err) => {
-      // Silently ignore pool errors - they're expected in demo mode
-    });
+    const schemaPath = path.join(__dirname, 'database.sql');
+    const sqlContent = fs.readFileSync(schemaPath, 'utf8');
+    // Use raw pg pool with the simple-query protocol (no params) so multi-statement
+    // SQL + the trigger DO $$ block executes in one round-trip.
+    await rawPgPool.query(sqlContent);
+    console.log('Migration: schema applied');
   } catch (err) {
-    console.log('Database connection failed - running in demo mode');
-    pool = null;
+    console.error('Migration failed:', err && err.message);
   }
 }
 
-// Run database migrations on startup
-async function runMigrations() {
+async function _legacyRunMigrations_unused() {
   if (!pool) return;
   let conn = null;
   try {
@@ -568,7 +545,7 @@ async function logAudit(conn, userId, userType, action, details) {
   
   try {
     await conn.execute(
-      `INSERT INTO ${table} (${idField}, action, details, created_at) VALUES (?, ?, ?, NOW())`,
+      `INSERT INTO ${table} (${idField}, action, details, created_at) VALUES (?, ?, ?::jsonb, NOW())`,
       [userId, action, JSON.stringify(details || {})]
     );
     return true;
@@ -705,7 +682,7 @@ app.post('/api/login', async (req, res) => {
       const user = rows[0];
       
       // Check if admin is active (only for admin role)
-      if (userRole === 'admin' && user.is_active === 0) {
+      if (userRole === 'admin' && user.is_active === false) {
         return res.status(401).json({ ok: false, message: 'Your account has been deactivated. Please contact your administrator.' });
       }
       
@@ -1064,7 +1041,7 @@ app.put('/api/admins/:adminId/deactivate', async (req, res) => {
   
   const conn = await pool.getConnection();
   try {
-    await conn.execute('UPDATE admins SET is_active = 0 WHERE admin_id = ?', [parseInt(adminId)]);
+    await conn.execute('UPDATE admins SET is_active = FALSE WHERE admin_id = ?', [parseInt(adminId)]);
     await logAudit(conn, userId, userType, 'DEACTIVATE_ADMIN', { adminId });
     
     res.json({ ok: true, message: 'Admin deactivated successfully' });
@@ -1091,7 +1068,7 @@ app.put('/api/admins/:adminId/activate', async (req, res) => {
   
   const conn = await pool.getConnection();
   try {
-    await conn.execute('UPDATE admins SET is_active = 1 WHERE admin_id = ?', [parseInt(adminId)]);
+    await conn.execute('UPDATE admins SET is_active = TRUE WHERE admin_id = ?', [parseInt(adminId)]);
     await logAudit(conn, userId, 'superadmin', 'ACTIVATE_ADMIN', { adminId });
     
     res.json({ ok: true, message: 'Admin activated successfully' });
@@ -1231,7 +1208,7 @@ app.get('/api/aquariums', async (req, res) => {
     }
 
     if (!includeInactive) {
-      query += ' AND (is_active = 1 OR is_active IS NULL)';
+      query += ' AND (is_active = TRUE OR is_active IS NULL)';
     }
 
     const [rows] = await conn.execute(query, params);
@@ -1284,7 +1261,7 @@ app.post('/api/save', async (req, res) => {
           `
             INSERT INTO aquariums (aquarium_id, name, is_active)
             VALUES (?, ?, TRUE)
-            ON DUPLICATE KEY UPDATE aquarium_id = aquarium_id
+            ON CONFLICT (aquarium_id) DO NOTHING
           `,
           [aquariumId, `Aquarium ${aquariumId}`]
         );
@@ -1692,7 +1669,7 @@ app.post('/api/aquariums/:id/status', async (req, res) => {
       return res.status(403).json({ ok: false, error: 'Unauthorized - you can only update your own aquariums' });
     }
     
-    const updateValue = is_active ? 1 : 0;
+    const updateValue = !!is_active;
     console.log('Updating aquarium', id, 'is_active to', updateValue);
     
     const [result] = await conn.execute(

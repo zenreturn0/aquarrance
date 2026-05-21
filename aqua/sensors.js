@@ -6,7 +6,7 @@ module.exports = (db) => {
   // GET /api/sensors - list active aquariums
   router.get("/", (req, res) => {
     db.query(
-      "SELECT aquarium_id, name FROM aquariums WHERE is_active = 1 ORDER BY aquarium_id",
+      "SELECT aquarium_id, name FROM aquariums WHERE is_active = TRUE ORDER BY aquarium_id",
       (err, results) => {
         if (err) {
           console.error("[DB ERROR - GET AQUARIUMS]", err);
@@ -57,9 +57,9 @@ module.exports = (db) => {
     console.log("[SENSOR POST RECEIVED]", { account_id, sensor, value });
 
     // 🔒 VALIDATION
-    if (!account_id || !iot_pin || !sensor || value === undefined) {
+    if (!iot_pin || !sensor || value === undefined) {
       return res.status(400).json({
-        message: "Missing required fields: account_id, iot_pin, sensor, value",
+        message: "Missing required fields: iot_pin, sensor, value",
       });
     }
 
@@ -77,12 +77,22 @@ module.exports = (db) => {
     }
 
     // convert value to proper type
-    value = parseFloat(value);
-    if (isNaN(value)) {
-      return res.status(400).json({
-        message: "Invalid value (must be a number)",
-      });
-    }
+value = parseFloat(value);
+if (isNaN(value)) {
+  return res.status(400).json({
+    message: "Invalid value (must be a number)",
+  });
+}
+
+// Format value based on sensor type
+  const sensorLower = sensor.toLowerCase();
+  if (sensorLower === "ph") {
+    value = parseFloat(value.toFixed(2));
+  } else if (sensorLower === "ammonia" || sensorLower === "turbidity" || sensorLower === "tds") {
+    value = parseFloat(value.toFixed(2)); // stored as ppm/ntu, 2 decimal
+  } else if (sensorLower === "temperature") {
+    value = parseFloat(value.toFixed(2)); // stored as °C, 2 decimal
+  }
 
     const accountIdNum = parseInt(account_id);
     if (isNaN(accountIdNum)) {
@@ -93,8 +103,8 @@ module.exports = (db) => {
 
     // ✅ AUTHENTICATE: Check superadmins first
     db.query(
-      `SELECT superadmin_id, iot_pin FROM superadmins WHERE superadmin_id = ?`,
-      [accountIdNum],
+      `SELECT superadmin_id, iot_pin FROM superadmins WHERE iot_pin = ? LIMIT 1`,
+      [iot_pin],
       (err, superadminResults) => {
         if (err) {
           console.error("[DB ERROR - AUTH SUPERADMIN]", err);
@@ -117,8 +127,8 @@ module.exports = (db) => {
 
         // ✅ AUTHENTICATE: Check admins
         db.query(
-          `SELECT admin_id, iot_pin, is_active FROM admins WHERE admin_id = ?`,
-          [accountIdNum],
+          `SELECT admin_id, iot_pin, is_active FROM admins WHERE iot_pin = ? LIMIT 1`,
+          [iot_pin],
           (err, adminResults) => {
             if (err) {
               console.error("[DB ERROR - AUTH ADMIN]", err);
@@ -187,7 +197,7 @@ module.exports = (db) => {
 
       // ✅ Check if aquarium exists and is active
       db.query(
-        "SELECT aquarium_id FROM aquariums WHERE aquarium_id = ? AND is_active = 1",
+        "SELECT aquarium_id FROM aquariums WHERE aquarium_id = ? AND is_active = TRUE",
         [aqId],
         (err, results) => {
           if (err) {

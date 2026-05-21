@@ -1,27 +1,19 @@
-const mysql = require('mysql2/promise');
+const { pool } = require('./db');
 
 async function testChatAPI() {
   try {
-    const pool = mysql.createPool({
-      host: 'localhost',
-      user: 'root',
-      password: '',
-      database: 'aquarrance_db',
-      waitForConnections: true,
-      connectionLimit: 10,
-      queueLimit: 0
-    });
+    if (!pool) { console.error('Set DATABASE_URL to run this script'); process.exit(1); }
 
     const conn = await pool.getConnection();
 
     // Check if tables exist
     console.log('=== Checking Tables ===');
     const [tables] = await conn.execute(`
-      SELECT TABLE_NAME FROM INFORMATION_SCHEMA.TABLES 
-      WHERE TABLE_SCHEMA = 'aquarrance_db' 
-      AND TABLE_NAME IN ('chat_sessions', 'chatbot_messages')
+      SELECT table_name AS table_name FROM information_schema.tables
+      WHERE table_schema = 'public'
+      AND table_name IN ('chat_sessions', 'chatbot_messages')
     `);
-    console.log('Chat tables found:', tables.map(t => t.TABLE_NAME));
+    console.log('Chat tables found:', tables.map(t => t.table_name));
 
     // Check chat_sessions data
     console.log('\n=== Chat Sessions in Database ===');
@@ -68,7 +60,7 @@ async function testChatAPI() {
     }
 
     conn.release();
-    pool.end();
+    await pool.end();
   } catch (err) {
     console.error('Error:', err.message);
     process.exit(1);

@@ -1,14 +1,9 @@
-const mysql = require('mysql2/promise');
+const { pool: connection } = require("./db");
 
 (async () => {
   try {
-    const connection = await mysql.createConnection({
-      host: 'localhost',
-      user: 'root',
-      password: '',
-      database: 'aquarrance_db'
-    });
-    
+    if (!connection) { console.error("Set DATABASE_URL to run this script"); process.exit(1); }
+
     console.log('Deleting all test tasks from admin_tasks table...');
     const [result] = await connection.execute('DELETE FROM admin_tasks WHERE task_id IN (17, 18, 19, 21, 23, 26, 27)');
     console.log('Deleted:', result.affectedRows, 'tasks');
@@ -23,7 +18,7 @@ const mysql = require('mysql2/promise');
       });
     }
     
-    connection.end();
+    await connection.end()();
   } catch (e) {
     console.error('Error:', e.message);
   }

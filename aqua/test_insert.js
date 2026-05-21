@@ -1,13 +1,8 @@
-const mysql = require('mysql2/promise');
+const { pool: conn } = require("./db");
 
 (async () => {
-  const conn = await mysql.createConnection({
-    host: 'localhost',
-    user: 'root',
-    password: '',
-    database: 'aquarrance_db'
-  });
-  
+  if (!conn) { console.error("Set DATABASE_URL to run this script"); process.exit(1); }
+
   console.log('\n=== TESTING DIRECT INSERT ===');
   try {
     const [result] = await conn.execute(
@@ -26,5 +21,5 @@ const mysql = require('mysql2/promise');
   console.log('Total tasks in database:', tasks.length);
   tasks.forEach(t => console.log('  -', t.title, '(ID:', t.task_id + ')'));
   
-  conn.end();
+  await conn.end()();
 })().catch(e => console.error('Error:', e.message));

@@ -1,13 +1,8 @@
-const mysql = require('mysql2/promise');
+const { pool: conn } = require('./db');
 
 async function initCompanySettings() {
   try {
-    const conn = await mysql.createConnection({
-      host: 'localhost',
-      user: 'root',
-      password: '',
-      database: 'aquarrance_db'
-    });
+    if (!conn) { console.error('Set DATABASE_URL to run this script'); process.exit(1); }
 
     // Check current company settings for alice (superadmin ID 1)
     console.log('Checking current company settings for alice (ID: 1)...');

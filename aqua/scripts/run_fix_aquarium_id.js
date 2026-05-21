@@ -1,15 +1,18 @@
-const mysql = require('mysql2/promise');
+const { pool: c } = require('../db');
 const fs = require('fs');
 const path = require('path');
 
 async function main() {
+  if (!c) { console.error('Set DATABASE_URL to run this script'); process.exit(1); }
+
   const sqlPath = path.join(__dirname, '..', 'fix_aquarium_id_and_names.sql');
   let sql = fs.readFileSync(sqlPath, 'utf8');
   sql = sql
     .split('\n')
     .filter((line) => !line.trim().startsWith('--'))
     .join('\n')
-    .replace(/USE\s+aquarrance_db\s*;/gi, '')
+    // USE <db> is MySQL-specific; Postgres uses \c or the connection-level db.
+    .replace(/USE\s+\w+\s*;/gi, '')
     .trim();
 
   const statements = sql
@@ -17,18 +20,12 @@ async function main() {
     .map((s) => s.trim())
     .filter(Boolean);
 
-  const c = await mysql.createConnection({
-    host: 'localhost',
-    user: 'root',
-    password: '',
-    database: 'aquarrance_db',
-  });
-
   for (const stmt of statements) {
     try {
       await c.query(stmt + ';');
     } catch (e) {
-      if (e.code === 'ER_NO_SUCH_TABLE') {
+      // Postgres equivalent of ER_NO_SUCH_TABLE is "42P01" (undefined_table).
+      if (e && e.code === '42P01') {
         console.log('Skip (table missing):', stmt.slice(0, 60) + '...');
       } else {
         throw e;

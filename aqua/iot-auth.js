@@ -381,7 +381,7 @@ module.exports = (db) => {
 
     function verifyAndSetAquarium(aquariumId, accountType) {
       db.query(
-        `SELECT aquarium_id FROM aquariums WHERE aquarium_id = ? AND is_active = 1`,
+        `SELECT aquarium_id FROM aquariums WHERE aquarium_id = ? AND is_active = TRUE`,
         [aquariumId],
         (err, results) => {
           if (err) {

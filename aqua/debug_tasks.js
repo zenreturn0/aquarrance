@@ -1,14 +1,9 @@
-const mysql = require('mysql2/promise');
+const { pool: connection } = require("./db");
 
 (async () => {
   try {
-    const connection = await mysql.createConnection({
-      host: 'localhost',
-      user: 'root',
-      password: '',
-      database: 'aquarrance_db'
-    });
-    
+    if (!connection) { console.error("Set DATABASE_URL to run this script"); process.exit(1); }
+
     console.log('All tasks in database:');
     console.log('======================');
     const [rows] = await connection.execute('SELECT task_id, title, admin_id, created_by FROM admin_tasks ORDER BY task_id');
@@ -24,7 +19,7 @@ const mysql = require('mysql2/promise');
     const [bob] = await connection.execute('SELECT task_id, title FROM admin_tasks WHERE created_by = 2 OR admin_id = 2');
     bob.forEach(t => console.log(`  - ${t.title} (ID: ${t.task_id})`));
     
-    connection.end();
+    await connection.end()();
   } catch (e) {
     console.error('Error:', e.message);
   }

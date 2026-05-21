@@ -1,12 +1,7 @@
-const mysql = require('mysql2/promise');
+const { pool: conn } = require("./db");
 
 (async () => {
-  const conn = await mysql.createConnection({
-    host: 'localhost',
-    user: 'root',
-    password: '',
-    database: 'aquarrance_db'
-  });
+  if (!conn) { console.error("Set DATABASE_URL to run this script"); process.exit(1); }
 
   console.log('\n=== LOOKING FOR DEV USER ===');
   const [superadmins] = await conn.execute('SELECT * FROM superadmins WHERE username LIKE ?', ['%dev%']);
@@ -33,5 +28,5 @@ const mysql = require('mysql2/promise');
   const [allAdmins] = await conn.execute('SELECT admin_id, username, created_by_superadmin FROM admins');
   allAdmins.forEach(a => console.log(`  Admin ID: ${a.admin_id}, Username: ${a.username}, Created by: ${a.created_by_superadmin}`));
 
-  conn.end();
+  await conn.end()();
 })().catch(e => console.error('Error:', e.message));

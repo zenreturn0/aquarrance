@@ -1,12 +1,7 @@
-const mysql = require('mysql2/promise');
+const { pool: conn } = require("./db");
 
 (async () => {
-  const conn = await mysql.createConnection({
-    host: 'localhost',
-    user: 'root',
-    password: '',
-    database: 'aquarrance_db'
-  });
+  if (!conn) { console.error("Set DATABASE_URL to run this script"); process.exit(1); }
 
   console.log('\n=== SUPERADMINS ===');
   const [superadmins] = await conn.execute('SELECT superadmin_id, username, name, email FROM superadmins');
@@ -32,5 +27,5 @@ const mysql = require('mysql2/promise');
     console.log(`${admin.username} (superadmin_id: ${admin.superadmin_id}) SHOULD SEE: ${names || 'NOTHING'}`);
   }
 
-  conn.end();
+  await conn.end()();
 })().catch(e => console.error('Error:', e.message));

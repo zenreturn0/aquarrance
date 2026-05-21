@@ -1,12 +1,7 @@
-const mysql = require('mysql2/promise');
+const { pool: conn } = require("./db");
 
 (async () => {
-  const conn = await mysql.createConnection({
-    host: 'localhost',
-    user: 'root',
-    password: '',
-    database: 'aquarrance_db'
-  });
+  if (!conn) { console.error("Set DATABASE_URL to run this script"); process.exit(1); }
 
   console.log('\n=== ALICE AQUARIUMS ===');
   const [aliceAquariums] = await conn.execute('SELECT aquarium_id, name FROM aquariums WHERE created_by_superadmin = 1');
@@ -42,5 +37,5 @@ const mysql = require('mysql2/promise');
   console.log(`Dev is now assigned to ${devAquariums.length} aquariums:`);
   devAquariums.forEach(a => console.log(`  - ${a.name} (ID: ${a.aquarium_id})`));
   
-  conn.end();
+  await conn.end()();
 })().catch(e => console.error('Error:', e.message));

@@ -61,7 +61,7 @@ module.exports = (db) => {
         // ✅ If aquarium_id provided, verify it exists
         if (aquarium_id) {
           db.query(
-            "SELECT aquarium_id FROM aquariums WHERE aquarium_id = ? AND is_active = 1",
+            "SELECT aquarium_id FROM aquariums WHERE aquarium_id = ? AND is_active = TRUE",
             [aquarium_id],
             (err, aquariumResults) => {
               if (err) {
@@ -328,7 +328,7 @@ module.exports = (db) => {
       `UPDATE iot_devices 
        SET is_active = ?, updated_at = CURRENT_TIMESTAMP 
        WHERE iot_device_id = ? AND created_by_superadmin = ?`,
-      [is_active ? 1 : 0, iot_device_id, superadmin_id],
+      [!!is_active, iot_device_id, superadmin_id],
       (err, result) => {
         if (err) {
           console.error("[DB ERROR - TOGGLE IoT DEVICE]", err);

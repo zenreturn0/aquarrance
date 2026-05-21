@@ -1,9 +1,11 @@
-// Safe AUTO_INCREMENT reset for `aquariums` table.
+// Safe ID-sequence reset for the `aquariums` table (Postgres).
 // Usage: node scripts/reset_aquariums_autoinc_safe.js
-// The script checks COUNT(*) and MAX(aquarium_id). If count === 0 it will ALTER TABLE AUTO_INCREMENT = 1.
-// It does NOT truncate or delete data. It prompts before making changes.
+// In Postgres, SERIAL columns are backed by a sequence. To "reset auto-increment
+// to 1" we restart that sequence with ALTER SEQUENCE ... RESTART WITH 1.
+// The script checks COUNT(*) before doing anything destructive. It does NOT
+// truncate or delete data.
 
-const mysql = require('mysql2/promise');
+const { pool: conn } = require('../db');
 const readline = require('readline');
 
 function ask(question) {
@@ -12,37 +14,38 @@ function ask(question) {
 }
 
 async function main() {
-  const host = process.env.DB_HOST || 'localhost';
-  const user = process.env.DB_USER || 'root';
-  const password = process.env.DB_PASS || '';
-  const database = process.env.DB_NAME || 'aquarrance_db';
-  const port = process.env.DB_PORT ? Number(process.env.DB_PORT) : 3306;
+  if (!conn) { console.error('Set DATABASE_URL to run this script'); process.exit(1); }
 
-  console.log(`Connecting to database ${database} at ${host}:${port} as ${user}`);
-
-  const conn = await mysql.createConnection({ host, user, password, database, port });
   try {
     const [rows] = await conn.query('SELECT COUNT(*) AS cnt, COALESCE(MAX(aquarium_id), 0) AS maxid FROM aquariums');
-    const cnt = rows[0].cnt;
-    const maxid = rows[0].maxid;
+    const cnt = Number(rows[0].cnt);
+    const maxid = Number(rows[0].maxid);
 
     console.log(`Table 'aquariums' rows: ${cnt}, max aquarium_id: ${maxid}`);
 
     if (cnt > 0) {
-      console.log('\nAborting: table is not empty. Resetting AUTO_INCREMENT is only safe when the table is empty.');
-      console.log('If you really want to force-reset, do a backup and use TRUNCATE or the destructive reset script.');
+      console.log('\nAborting: table is not empty. Resetting the ID sequence is only safe when the table is empty.');
+      console.log('If you really want to force-reset, take a backup and use TRUNCATE ... RESTART IDENTITY instead.');
       process.exit(0);
     }
 
-    const ans = await ask('\nTable is empty. Do you want to set AUTO_INCREMENT = 1 now? (yes/no) ');
+    const ans = await ask('\nTable is empty. Do you want to restart the aquarium_id sequence at 1 now? (yes/no) ');
     if (!/^(y|yes)$/i.test(ans)) {
       console.log('Cancelled by user. No changes made.');
       process.exit(0);
     }
 
-    console.log('Setting AUTO_INCREMENT = 1...');
-    await conn.query('ALTER TABLE `aquariums` AUTO_INCREMENT = 1');
-    console.log('AUTO_INCREMENT successfully set to 1.');
+    const [seqRow] = await conn.query(`SELECT pg_get_serial_sequence('aquariums', 'aquarium_id') AS seqname`);
+    const seqname = seqRow[0] && seqRow[0].seqname;
+    if (!seqname) {
+      console.error('No sequence is attached to aquariums.aquarium_id. Aborting.');
+      process.exit(2);
+    }
+
+    console.log(`Restarting sequence ${seqname} at 1...`);
+    // ALTER SEQUENCE doesn't accept parameters; the seqname is qualified and safe (system-derived).
+    await conn.query(`ALTER SEQUENCE ${seqname} RESTART WITH 1`);
+    console.log('Sequence successfully restarted at 1.');
 
     const testAns = await ask('\nWould you like to insert a small test row ("Test Aquarium") to verify id=1? (yes/no) ');
     if (/^(y|yes)$/i.test(testAns)) {
@@ -51,7 +54,9 @@ async function main() {
       const cleanup = await ask('Delete the test row now? (yes/no) ');
       if (/^(y|yes)$/i.test(cleanup)) {
         await conn.query('DELETE FROM aquariums WHERE aquarium_id = ?', [res.insertId]);
-        console.log('Test row deleted. Table remains empty; AUTO_INCREMENT will next allocate id=1.');
+        // Re-restart the sequence so the next insert allocates id=1 again
+        await conn.query(`ALTER SEQUENCE ${seqname} RESTART WITH 1`);
+        console.log('Test row deleted and sequence restarted; next insert will allocate id=1.');
       } else {
         console.log('Left test row in place. You can delete it later if desired.');
       }
@@ -62,7 +67,7 @@ async function main() {
     console.error('Error:', err.message || err);
     process.exitCode = 2;
   } finally {
-    if (conn) await conn.end();
+    await conn.end();
   }
 }
 
