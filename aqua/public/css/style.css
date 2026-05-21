@@ -6636,3 +6636,141 @@ body.login-mode .app-root { background: transparent !important; }
     opacity: 1;
   }
 }
+
+/* ============================================================
+   AUTHORITATIVE MOBILE LAYOUT  (appended last so it wins the
+   cascade over the older, conflicting @media blocks above).
+   Phones (<=767px): bottom nav bar, no left-sidebar overlap,
+   single-column content, zero horizontal overflow.
+   ============================================================ */
+@media (max-width: 767px) {
+  html, body { max-width: 100% !important; overflow-x: hidden !important; }
+  *, *::before, *::after { box-sizing: border-box; }
+
+  /* Stack the app; reclaim the space the left sidebar used to reserve */
+  .main-layout { flex-direction: column !important; }
+  .page-area,
+  .sidenav ~ .page-area,
+  .sidenav:not(.open) ~ .page-area {
+    margin-left: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    padding-bottom: 90px !important;   /* clear the fixed bottom bar */
+  }
+
+  /* SideNav -> fixed bottom bar, all tabs always visible */
+  .sidenav,
+  .sidenav.open,
+  .sidenav:not(.open) {
+    position: fixed !important;
+    top: auto !important;
+    bottom: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    transform: none !important;
+    flex-direction: row !important;
+    align-items: stretch !important;
+    justify-content: stretch !important;
+    padding: 6px 4px !important;
+    margin: 0 !important;
+    border-radius: 0 !important;
+    border-right: none !important;
+    border-top: 1px solid rgba(255, 255, 255, 0.14) !important;
+    box-shadow: 0 -2px 14px rgba(0, 0, 0, 0.28) !important;
+    backdrop-filter: blur(16px) saturate(120%) !important;
+    background: rgba(10, 30, 60, 0.55) !important;
+    z-index: 1000 !important;
+  }
+  .sidenav .hamburger { display: none !important; }
+  .sidenav .nav-links {
+    display: flex !important;
+    flex-direction: row !important;
+    width: 100% !important;
+    gap: 2px !important;
+    max-height: none !important;
+    opacity: 1 !important;
+    margin: 0 !important;
+    justify-content: space-between !important;
+  }
+  .sidenav .nav-btn {
+    flex: 1 1 0 !important;
+    min-width: 0 !important;
+    width: auto !important;
+    font-size: 10px !important;
+    line-height: 1.1 !important;
+    padding: 8px 2px !important;
+    min-height: 50px !important;
+    border-radius: 8px !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+  .sidenav .settings-submenu, .sidenav .sub-btn { display: none !important; }
+
+  /* Content grids collapse to a single column */
+  .aq-grid, .aquariums-grid, .analytics-grid, .stats-grid,
+  .sensors-grid, .dashboard-grid, .metric-grid {
+    grid-template-columns: 1fr !important;
+    gap: 16px !important;
+  }
+  .aq-card { width: 100% !important; max-width: 100% !important; }
+
+  /* Header + frames never exceed the viewport */
+  .header, .header-container, .content-frame, .page-area { max-width: 100% !important; }
+  .header-container { flex-wrap: wrap !important; padding: 12px 14px !important; gap: 8px !important; }
+  .search { width: 100% !important; max-width: 100% !important; }
+
+  /* Tables scroll inside their box instead of stretching the page */
+  .users-table, table { display: block !important; width: 100% !important; max-width: 100% !important; overflow-x: auto !important; -webkit-overflow-scrolling: touch; }
+
+  /* Landing page top nav (inline-styled) must wrap, not overflow */
+  .lp-topnav { flex-wrap: wrap !important; padding: 12px 14px !important; gap: 8px !important; max-width: 100% !important; }
+  .lp-topnav h1 { font-size: 20px !important; letter-spacing: 1px !important; }
+  .lp-topnav button { padding: 8px 14px !important; font-size: 13px !important; }
+}
+
+/* Very small phones: shrink nav labels a touch more so all tabs fit */
+@media (max-width: 380px) {
+  .sidenav .nav-btn { font-size: 9px !important; padding: 8px 1px !important; }
+}
+
+/* Keep the chatbot button clear of the mobile bottom nav bar */
+@media (max-width: 767px) {
+  .chatbot-fab-wrapper { bottom: 82px !important; right: 16px !important; z-index: 1001 !important; }
+}
+
+/* AquaBot chatbot panel: span the phone viewport with small margins, no overflow */
+@media (max-width: 767px) {
+  .chatbot-window {
+    left: 8px !important;
+    right: 8px !important;
+    width: auto !important;
+    max-width: none !important;
+    height: calc(100dvh - 170px) !important;
+    max-height: calc(100dvh - 170px) !important;
+    bottom: 92px !important;
+    box-sizing: border-box !important;
+  }
+  .chatbot-window * { max-width: 100% !important; box-sizing: border-box !important; }
+  .chatbot-header, .chatbot-header-content { min-width: 0 !important; flex-wrap: nowrap !important; }
+  .chatbot-input-area { flex-wrap: nowrap !important; gap: 6px !important; }
+  .chatbot-input { min-width: 0 !important; flex: 1 1 auto !important; }
+}
+
+/* AquaBot panel (Aquabot.jsx, inline-styled) -> fit phone viewport.
+   !important overrides the component's inline styles. */
+@media (max-width: 767px) {
+  .aquabot-window {
+    left: 10px !important;
+    right: 10px !important;
+    width: auto !important;
+    max-width: none !important;
+    height: calc(100dvh - 175px) !important;
+    bottom: 90px !important;
+    box-sizing: border-box !important;
+  }
+  .aquabot-window * { max-width: 100% !important; box-sizing: border-box !important; }
+}

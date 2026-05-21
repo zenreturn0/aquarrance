@@ -62,7 +62,7 @@ function LandingPage({ onNavigate }) {
       </div>
 
       {/* Navigation Bar */}
-      <nav style={{
+      <nav className="lp-topnav" style={{
         padding: isNavSticky ? '12px 32px' : '20px 32px',
         display: 'flex',
         justifyContent: 'space-between',

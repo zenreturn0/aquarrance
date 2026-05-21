@@ -204,7 +204,7 @@ const Aquabot = ({ user, isOpen, onClose }) => {
   if (!isOpen) return null;
 
   return (
-    <div style={styles.container}>
+    <div className="aquabot-window" style={styles.container}>
       {/* Header */}
       <div style={styles.header}>
         <div style={styles.headerContent}>
